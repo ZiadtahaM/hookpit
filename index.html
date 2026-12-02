@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hookpit</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>hookpit</h1>
+<p class="desc">Self-hostable webhook inspector and API mocking tool. Capture, inspect and repla</p>
+<div class="forknote">This is a fork of <a href="https://github.com/Aliweb789/hookpit">Aliweb789/hookpit</a>, kept for reference and contributions. It is not an original project.</div>
+<article><h1>🪝 Hookpit</h1>
+<p><a href="https://github.com/Aliweb789/hookpit/actions/workflows/ci.yml"><img src="https://github.com/Aliweb789/hookpit/actions/workflows/ci.yml/badge.svg" alt="CI" style="max-width: 100%;"></a><br>
+<a href="LICENSE"><img src="https://camo.githubusercontent.com/3f66e5c1e948d61ed1824c4de00ca0cfdf12d13a6e274045433807519130c96e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4d49542d626c75652e737667" alt="License: MIT" data-canonical-src="https://img.shields.io/badge/license-MIT-blue.svg" style="max-width: 100%;"></a></p>
+<p><strong>A self-hostable webhook inspector.</strong> Get a URL in one click, point Stripe / GitHub / your own code at it, and watch every request appear live, with its exact method, headers, query and raw body.</p>
+<p>Your payloads stay on your own server instead of a third-party site.</p>
+<blockquote>
+<p><strong>Status: early (v0.1).</strong> Capture, live inspection, replay and mock responses work today. Signature checks are on the <a href="#roadmap">roadmap</a>. Contributions are very welcome.</p>
+</blockquote>
+<h2>Demo</h2>
+<p><a target="_blank" rel="noopener noreferrer" href="docs/home.jpg"><img src="docs/home.jpg" alt="Hookpit home page: &quot;Catch, inspect, replay and mock webhooks&quot;" style="max-width: 100%;"></a></p>
+<p><strong>1. Catch.</strong> Point any service at your capture URL. Every request shows up live with its exact method, path, query, headers and raw body.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="docs/dashboard.jpg"><img src="docs/dashboard.jpg" alt="Hookpit endpoint page with a list of captured requests and the headers and JSON body of a Stripe-style webhook" style="max-width: 100%;"></a></p>
+<p><strong>2. Replay.</strong> Fixed your handler? Resend the same request to your app, optionally editing the method or body first, and see exactly how it responded.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="docs/replay.jpg"><img src="docs/replay.jpg" alt="Hookpit replay panel showing a 202 Accepted response from the target" style="max-width: 100%;"></a></p>
+<p><strong>3. Mock.</strong> Make the capture URL answer like a real API: set the status, headers, a body with placeholders such as <code class="notranslate">{{now}}</code>, and a delay.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="docs/mocks.jpg"><img src="docs/mocks.jpg" alt="Hookpit mock responses panel editing a GET /health rule" style="max-width: 100%;"></a></p>
+<p>The interface follows your system's light or dark theme.</p>
+<p>Try it in 30 seconds, once Hookpit is running (see <a href="#quick-start">Quick start</a>):</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> 1. create an endpoint in the dashboard at http://localhost:3000, then</span>
+<span class="pl-c"><span class="pl-c">#</span> 2. send it anything:</span>
+curl -X POST http://localhost:4000/h/<span class="pl-k">&lt;</span>your-slug<span class="pl-k">&gt;</span>/stripe/events \
+  -H <span class="pl-s"><span class="pl-pds">"</span>Content-Type: application/json<span class="pl-pds">"</span></span> \
+  -d <span class="pl-s"><span class="pl-pds">'</span>{"type":"payment_intent.succeeded","data":{"object":{"amount":4200}}}<span class="pl-pds">'</span></span>
+<span class="pl-c"><span class="pl-c">#</span> 3. watch it appear, click it, and press Replay</span></pre></div>
+<h2>Features</h2>
+<ul>
+<li>✅ Unique capture URL per endpoint (<code class="notranslate">/h/&lt;slug&gt;</code>), any HTTP method and sub-path</li>
+<li>✅ <strong>Raw body preserved byte-for-byte</strong>, not re-serialized (important for signature checks)</li>
+<li>✅ Live dashboard: new requests appear instantly over Server-Sent Events</li>
+<li>✅ <strong>Replay</strong> any captured request to a URL of your choice, editing the method and body first</li>
+<li>✅ <strong>Mock responses:</strong> make a capture URL behave like a fake API (status, headers, body with placeholders, delay)</li>
+<li>✅ Persistent history in SQLite, a single file with no database server to run</li>
+<li>✅ MIT licensed</li>
+</ul>
+<h2>Quick start</h2>
+<h3>With Docker (recommended)</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate">git clone https://github.com/Aliweb789/hookpit.git
+<span class="pl-c1">cd</span> hookpit
+docker compose up --build</pre></div>
+<p>Open <a href="http://localhost:3000" rel="nofollow">http://localhost:3000</a>, click <strong>Create endpoint</strong>, then send it a request:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">curl -X POST http://localhost:4000/h/<span class="pl-k">&lt;</span>your-slug<span class="pl-k">&gt;</span> \
+  -H <span class="pl-s"><span class="pl-pds">"</span>Content-Type: application/json<span class="pl-pds">"</span></span> \
+  -d <span class="pl-s"><span class="pl-pds">'</span>{"hello":"world"}<span class="pl-pds">'</span></span></pre></div>
+<blockquote>
+<p>Tested on macOS (Apple Silicon) with Docker Desktop. Running it elsewhere (Linux, Windows, Intel)? Please tell us how it went in <a href="../../issues/8">this issue</a>, and <a href="../../issues">open an issue</a> if something breaks.</p>
+</blockquote>
+<p>Hosting on a real domain? Set the API address your <em>browser</em> will use:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">HOOKPIT_PUBLIC_API_URL=https://hooks.example.com docker compose up --build</pre></div>
+<h3>Without Docker (development)</h3>
+<p>Requires Node.js 20+.</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install
+npm run build -w apps/api
+npm run start -w apps/api      <span class="pl-c"><span class="pl-c">#</span> API on http://localhost:4000</span>
+npm run dev:web                <span class="pl-c"><span class="pl-c">#</span> dashboard on http://localhost:3000 (second terminal)</span></pre></div>
+<h2>How it works</h2>
+<pre class="notranslate"><code class="notranslate">Stripe / GitHub / curl ──HTTP──►  API (NestJS)  ──►  SQLite file
+                                      │
+                                      └── Server-Sent Events ──►  Dashboard (Next.js)
+</code></pre>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">apps/api</code></td>
+<td>NestJS server: creates endpoints, captures requests, stores them, streams them live</td>
+</tr>
+<tr>
+<td><code class="notranslate">apps/web</code></td>
+<td>Next.js dashboard: create an endpoint and watch requests arrive</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>API</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">POST</code></td>
+<td><code class="notranslate">/api/endpoints</code></td>
+<td>Create an endpoint, returns <code class="notranslate">{ slug, createdAt }</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">GET</code></td>
+<td><code class="notranslate">/api/endpoints/:slug/requests</code></td>
+<td>List captured requests (newest first)</td>
+</tr>
+<tr>
+<td><code class="notranslate">GET</code></td>
+<td><code class="notranslate">/api/endpoints/:slug/stream</code></td>
+<td>Live stream of new requests (SSE)</td>
+</tr>
+<tr>
+<td><code class="notranslate">POST</code></td>
+<td><code class="notranslate">/api/endpoints/:slug/requests/:id/replay</code></td>
+<td>Resend a captured request. JSON body: <code class="notranslate">{ "url": "...", "method"?, "headers"?, "body"? }</code>. Returns the target's <code class="notranslate">status</code>, <code class="notranslate">headers</code>, <code class="notranslate">body</code>, <code class="notranslate">durationMs</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">GET</code> <code class="notranslate">POST</code></td>
+<td><code class="notranslate">/api/endpoints/:slug/mocks</code></td>
+<td>List or create mock rules</td>
+</tr>
+<tr>
+<td><code class="notranslate">PUT</code> <code class="notranslate">DELETE</code></td>
+<td><code class="notranslate">/api/endpoints/:slug/mocks/:id</code></td>
+<td>Replace or delete a mock rule</td>
+</tr>
+<tr>
+<td><code class="notranslate">ANY</code></td>
+<td><code class="notranslate">/h/:slug[/anything]</code></td>
+<td><strong>The capture URL.</strong> Accepts any method and path, and answers with a matching mock rule if there is one</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Mock responses</h2>
+<p>By default a capture URL answers <code class="notranslate">{"ok":true,"id":"..."}</code>. Add <strong>mock rules</strong> (the <em>Mock responses</em> panel on the endpoint page, or the API) to make it behave like a real API, so a frontend can be built before the backend exists, or so you can rehearse failures such as <code class="notranslate">500</code>, <code class="notranslate">429</code> or a slow reply.</p>
+<p>A rule has a <strong>method</strong> (or any), a <strong>path pattern</strong>, a <strong>status</strong>, <strong>headers</strong>, a <strong>body</strong> and an optional <strong>delay</strong>. Rules are tried top to bottom and the first match wins. If none match, the default reply is sent. The request is always captured, mocked or not.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Path pattern</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">/users</code></td>
+<td>exactly <code class="notranslate">/users</code> (trailing slashes are ignored)</td>
+</tr>
+<tr>
+<td><code class="notranslate">/users/:id</code></td>
+<td><code class="notranslate">/users/42</code> and captures <code class="notranslate">id=42</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">/files/*</code></td>
+<td><code class="notranslate">/files</code>, <code class="notranslate">/files/a</code>, <code class="notranslate">/files/a/b/c</code> (<code class="notranslate">*</code> must be the last segment)</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>The body can use placeholders, filled in for every request:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Placeholder</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">{{uuid}}</code>, <code class="notranslate">{{now}}</code>, <code class="notranslate">{{timestamp}}</code></td>
+<td>a fresh UUID, ISO time, epoch milliseconds</td>
+</tr>
+<tr>
+<td><code class="notranslate">{{params.id}}</code></td>
+<td>a <code class="notranslate">:param</code> from the path pattern</td>
+</tr>
+<tr>
+<td><code class="notranslate">{{request.method}}</code>, <code class="notranslate">{{request.path}}</code></td>
+<td>the incoming method and path</td>
+</tr>
+<tr>
+<td><code class="notranslate">{{request.query.page}}</code></td>
+<td>a query-string value</td>
+</tr>
+<tr>
+<td><code class="notranslate">{{request.headers.x-signature}}</code></td>
+<td>a request header (lowercase name)</td>
+</tr>
+<tr>
+<td><code class="notranslate">{{request.body}}</code></td>
+<td>the raw request body</td>
+</tr>
+<tr>
+<td><code class="notranslate">{{request.json.user.id}}</code></td>
+<td>a field of the request body when it is JSON</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Missing values render as an empty string. Placeholders are plain lookups: there is <strong>no code execution</strong>.</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> a rule: GET /users/:id -&gt; 200 {"id":"{{params.id}}","token":"{{uuid}}"}</span>
+curl -X POST http://localhost:4000/api/endpoints/<span class="pl-k">&lt;</span>slug<span class="pl-k">&gt;</span>/mocks \
+  -H <span class="pl-s"><span class="pl-pds">"</span>Content-Type: application/json<span class="pl-pds">"</span></span> \
+  -d <span class="pl-s"><span class="pl-pds">'</span>{"method":"GET","path":"/users/:id","status":200,</span>
+<span class="pl-s">       "headers":{"Content-Type":"application/json"},</span>
+<span class="pl-s">       "body":"{\"id\":\"{{params.id}}\",\"token\":\"{{uuid}}\"}","delayMs":300}<span class="pl-pds">'</span></span>
+
+curl http://localhost:4000/h/<span class="pl-k">&lt;</span>slug<span class="pl-k">&gt;</span>/users/42
+<span class="pl-c"><span class="pl-c">#</span> {"id":"42","token":"9b1d..."}</span></pre></div>
+<p><strong>Safety.</strong> Mocks let users make your server send arbitrary content, so: every mock response carries <code class="notranslate">X-Content-Type-Options: nosniff</code> and <code class="notranslate">Content-Security-Policy: sandbox</code> (HTML or scripts cannot run on your origin); only the body is templated, never headers, so request data cannot inject headers; <code class="notranslate">Set-Cookie</code>, connection-level and security headers cannot be set; delay is capped at 10 s, bodies at 256 KB and rules at 50 per endpoint. Responses include an <code class="notranslate">X-Hookpit-Mock</code> header with the matching rule's id.</p>
+<h2>Replay and security</h2>
+<p>Replay makes the <strong>Hookpit server</strong> call a URL you provide. On a server that is reachable by other people, that is a classic <a href="https://owasp.org/www-community/attacks/Server_Side_Request_Forgery" rel="nofollow">SSRF</a> risk (reaching cloud metadata services, databases or admin panels on the private network), so replay is <strong>safe by default</strong>:</p>
+<ul>
+<li>only <code class="notranslate">http</code> and <code class="notranslate">https</code>, no credentials in the URL</li>
+<li>loopback, private, link-local (e.g. <code class="notranslate">169.254.169.254</code>) and other reserved addresses are <strong>blocked</strong>, including IPv6 and IPv4-mapped forms, checked at DNS-lookup time so DNS rebinding does not work</li>
+<li>redirects are never followed; 10 second timeout; responses are capped at 1 MB</li>
+</ul>
+<p>Running Hookpit privately and want to replay to <code class="notranslate">localhost</code> or your LAN? Opt in:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">HOOKPIT_ALLOW_PRIVATE_TARGETS</code></td>
+<td><code class="notranslate">false</code></td>
+<td><code class="notranslate">true</code> lets replay reach private and loopback addresses. <strong>Only enable on an instance you do not expose publicly.</strong></td>
+</tr>
+<tr>
+<td><code class="notranslate">HOOKPIT_REPLAY_TIMEOUT_MS</code></td>
+<td><code class="notranslate">10000</code></td>
+<td>How long to wait for the target</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> without Docker</span>
+HOOKPIT_ALLOW_PRIVATE_TARGETS=true npm run start -w apps/api
+
+<span class="pl-c"><span class="pl-c">#</span> with Docker (inside a container, "localhost" is the container itself;</span>
+<span class="pl-c"><span class="pl-c">#</span> use http://host.docker.internal:3000/... to reach your machine)</span>
+HOOKPIT_ALLOW_PRIVATE_TARGETS=true docker compose up --build</pre></div>
+<h2>Rate limiting</h2>
+<p>Replay and capture are rate limited per client IP (capture also per endpoint slug), so a public instance cannot be used as an open request relay or flooded to fill the database. Over the limit the API answers <code class="notranslate">429 Too Many Requests</code> with a <code class="notranslate">Retry-After</code> header (seconds). Counters are kept in memory, so each instance counts on its own.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">HOOKPIT_REPLAY_RATE_LIMIT</code></td>
+<td><code class="notranslate">30</code></td>
+<td>Replays per client IP per window. <code class="notranslate">0</code> turns the limit off.</td>
+</tr>
+<tr>
+<td><code class="notranslate">HOOKPIT_CAPTURE_RATE_LIMIT</code></td>
+<td><code class="notranslate">600</code></td>
+<td>Captured requests per endpoint slug and client IP per window. <code class="notranslate">0</code> turns the limit off.</td>
+</tr>
+<tr>
+<td><code class="notranslate">HOOKPIT_RATE_WINDOW_MS</code></td>
+<td><code class="notranslate">60000</code></td>
+<td>Window length in milliseconds.</td>
+</tr>
+<tr>
+<td><code class="notranslate">HOOKPIT_TRUST_PROXY</code></td>
+<td>unset</td>
+<td>Behind a reverse proxy, set to the number of proxy hops (for example <code class="notranslate">1</code>) or <code class="notranslate">true</code> so the client IP is read from <code class="notranslate">X-Forwarded-For</code>. Without it every client behind the proxy shares the proxy's IP.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Known limitations: there is no authentication yet (anyone who knows an endpoint slug and request id can replay it), and bodies are stored as UTF-8 text so binary payloads may not replay byte-for-byte. See the roadmap.</p>
+<h2>Roadmap</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Completed task" checked=""> Replay a captured request to any URL, editing it first</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> Authentication and per-endpoint access control</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> Faithful replay of binary bodies</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Completed task" checked=""> Mock responses (custom status, body, headers, delay per path)</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> Reorder mock rules, and show in the dashboard which rule answered a request</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> Signature verification (Stripe, GitHub, Slack)</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> OpenAPI import to generate mock endpoints</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> CLI that forwards requests to <code class="notranslate">localhost</code> (<code class="notranslate">npx hookpit listen 3000</code>)</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> Automatic expiry and rate limiting for public instances</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Completed task" checked=""> CI (build on every pull request)</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Completed task" checked=""> Automated tests for the API (unit and end-to-end; dashboard tests still welcome)</li>
+</ul>
+<h2>Contributing</h2>
+<p>New here? Great. See <a href="CONTRIBUTING.md">CONTRIBUTING.md</a> for setup and the PR workflow, and look for issues labelled <strong>good first issue</strong>.</p>
+<h2>License</h2>
+<p><a href="LICENSE">MIT</a></p></article>
+<footer><a href="https://github.com/ZiadtahaM/hookpit">View on GitHub</a></footer>
+</main></body></html>
